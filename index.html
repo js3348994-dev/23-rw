@@ -1,75 +1,13 @@
 <!DOCTYPE html>
 <html>
 <head>
+    
 <meta charset="UTF-8">
-<title>Blocos com Login</title>
+<title>Blocos</title>
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 
-<style>
-
-body{
-font-family:Arial;
-margin:0;
-background:#111;
-color:white;
-}
-
-#login{
-display:flex;
-flex-direction:column;
-align-items:center;
-justify-content:center;
-height:100vh;
-}
-
-#app{
-display:none;
-padding:20px;
-}
-
-#perfil{
-display:flex;
-align-items:center;
-gap:10px;
-margin-bottom:20px;
-}
-
-#foto{
-width:40px;
-border-radius:50%;
-}
-
-#grid{
-display:grid;
-grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
-gap:20px;
-}
-
-.card{
-background:#222;
-padding:15px;
-border-radius:10px;
-}
-
-.card img{
-width:100%;
-border-radius:10px;
-}
-
-button{
-margin-top:5px;
-cursor:pointer;
-}
-
-input,textarea{
-display:block;
-margin-bottom:10px;
-width:250px;
-}
-
-</style>
-
+<link rel="stylesheet" href="style.css">
 </head>
 
 <body>
@@ -87,60 +25,80 @@ data-callback="handleLogin">
 
 </div>
 
-
 <div id="app">
 
-<div id="perfil">
-<img id="foto">
-<span id="nome"></span>
+<div class="navbar">
+    <ul>
+        <li><a href="#home"><ion-icon name="home-outline"></ion-icon></a></li>
+        <li><a href="#creat"><ion-icon name="add-circle-outline"></ion-icon></a></li>
+    </ul>
 </div>
 
+<section class="page" id="home" >
+    <div class="bar-conta-pesquisar">
+
+    <details id="contapo" placeholder="2">
+        <summary>
+<div id="conta">
+<div id="perfil">
+<img id="fotoPerfil">
+<span id="nome"></span>
+</summary>
+        <button onclick="sair()">Sair</button>
+    </details>
+<input id="pesquisa" placeholder="Pesquisar..." onkeyup="pesquisar()">
+</div>
+<div class="rolagem-conteiner">
+<div id="grid"></div>
+</div>
+
+
+</section>
+
+<section id="creat"class="page">
+    <div class="div-creat">
 <input id="titulo" placeholder="Título">
 
 <textarea id="desc" placeholder="Descrição"></textarea>
+<label for="fotoInput" class="btn">Escolher imagem</label>
 
-<input type="file" id="fotoInput">
+
 
 <button onclick="criarBloco()">Criar bloco</button>
-
-<div id="grid"></div>
-
 </div>
-
+</section>
+<input type="file"  id="fotoInput">
+<input type="file" id="foto" id="fotoInput">
+</div>
 
 <script type="module">
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
-import {
+import { 
 getFirestore,
 collection,
 addDoc,
 getDocs,
 deleteDoc,
 doc,
-updateDoc,
-query,
-where
+updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-
 const firebaseConfig = {
-
 apiKey: "AIzaSyCgZK_n5kWa5CBIoAXcc-hOQi8Coy7TbDk",
 authDomain: "jefferson-6f885.firebaseapp.com",
 projectId: "jefferson-6f885",
-storageBucket: "jefferson-6f885.firebasestorage.app",
+storageBucket: "jefferson-6f885.appspot.com",
 messagingSenderId: "771860706852",
 appId: "1:771860706852:web:dc0aed1c3e4be8a4710ab1"
-
 };
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-let usuario="";
-
+let usuario=""
+let blocos=[]
 
 window.handleLogin = function(response){
 
@@ -148,8 +106,20 @@ const dados = JSON.parse(atob(response.credential.split('.')[1]))
 
 usuario = dados.email
 
-document.getElementById("nome").innerText = dados.name
-document.getElementById("foto").src = dados.picture
+localStorage.setItem("usuario", usuario)
+localStorage.setItem("nome", dados.name)
+localStorage.setItem("foto", dados.picture)
+
+iniciarApp()
+
+}
+
+function iniciarApp(){
+
+usuario = localStorage.getItem("usuario")
+
+document.getElementById("nome").innerText = localStorage.getItem("nome")
+document.getElementById("fotoPerfil").src = localStorage.getItem("foto")
 
 document.getElementById("login").style.display="none"
 document.getElementById("app").style.display="block"
@@ -158,7 +128,22 @@ carregar()
 
 }
 
+window.onload=function(){
 
+if(localStorage.getItem("usuario")){
+
+iniciarApp()
+
+}
+
+}
+
+window.sair=function(){
+
+localStorage.clear()
+location.reload()
+
+}
 
 window.criarBloco = async function(){
 
@@ -167,10 +152,8 @@ let desc=document.getElementById("desc").value
 let arquivo=document.getElementById("fotoInput").files[0]
 
 if(!titulo || !desc || !arquivo){
-
-alert("preencha tudo")
+alert("Preencha tudo")
 return
-
 }
 
 let leitor=new FileReader()
@@ -180,12 +163,10 @@ leitor.onload=async function(e){
 let foto=e.target.result
 
 await addDoc(collection(db,"blocos"),{
-
 titulo:titulo,
 desc:desc,
 foto:foto,
 usuario:usuario
-
 })
 
 document.getElementById("titulo").value=""
@@ -200,39 +181,48 @@ leitor.readAsDataURL(arquivo)
 
 }
 
-
-
 async function carregar(){
 
 let grid=document.getElementById("grid")
-
 grid.innerHTML=""
 
-const q = query(
-collection(db,"blocos"),
-where("usuario","==",usuario)
-)
+blocos=[]
 
-const querySnapshot = await getDocs(q)
+let query=await getDocs(collection(db,"blocos"))
 
-querySnapshot.forEach((docItem)=>{
+query.forEach((docItem)=>{
 
 let b=docItem.data()
 
-let div=document.createElement("div")
+if(b.usuario===usuario){
 
+blocos.push({...b,id:docItem.id})
+
+}
+
+})
+
+render(blocos)
+
+}
+
+function render(lista){
+
+let grid=document.getElementById("grid")
+grid.innerHTML=""
+
+lista.forEach((b)=>{
+
+let div=document.createElement("div")
 div.className="card"
 
 div.innerHTML=`
-
 <img src="${b.foto}">
 <h3>${b.titulo}</h3>
 <p>${b.desc}</p>
 
-<button onclick="editar('${docItem.id}','${b.titulo}','${b.desc}')">Editar</button>
-
-<button onclick="apagar('${docItem.id}')">Apagar</button>
-
+<button id="a" onclick="editar('${b.id}','${b.titulo}','${b.desc}')">Editar</button>
+<button id="c" onclick="apagar('${b.id}')">Apagar</button>
 `
 
 grid.appendChild(div)
@@ -241,7 +231,18 @@ grid.appendChild(div)
 
 }
 
+window.pesquisar=function(){
 
+let texto=document.getElementById("pesquisa").value.toLowerCase()
+
+let resultado=blocos.filter(b =>
+b.titulo.toLowerCase().includes(texto) ||
+b.desc.toLowerCase().includes(texto)
+)
+
+render(resultado)
+
+}
 
 window.apagar = async function(id){
 
@@ -251,8 +252,6 @@ carregar()
 
 }
 
-
-
 window.editar = async function(id,titulo,desc){
 
 let novoTitulo=prompt("Novo título",titulo)
@@ -261,10 +260,8 @@ let novaDesc=prompt("Nova descrição",desc)
 if(novoTitulo && novaDesc){
 
 await updateDoc(doc(db,"blocos",id),{
-
 titulo:novoTitulo,
 desc:novaDesc
-
 })
 
 carregar()
@@ -274,6 +271,7 @@ carregar()
 }
 
 </script>
-
+<script  type = "module"  src = " https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js " > </script> 
+<script nomodule src = " https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js " >   </script>
 </body>
 </html>
